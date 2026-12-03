@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type {AuthOptions} from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import dbConnect from '@/lib/dbConnect';
@@ -5,6 +6,7 @@ import Salon from '../app/models/salon';
 import {stripe} from '@/lib/stripe';
 import {resolveControllerParams} from './utils';
 import Stripe from 'stripe';
+import {verifyOwebBridgeToken} from '@/lib/oweb/bridge-token';
 
 type SalonDoc = {
   _id: unknown;
@@ -82,6 +84,37 @@ export const authOptions: AuthOptions = {
     },
   },
   providers: [
+    CredentialsProvider({
+      id: 'oweb_sso',
+      name: 'OWeb SSO',
+      credentials: {
+        email: {},
+        bridgeToken: {},
+      },
+      async authorize(credentials) {
+        await dbConnect();
+        const email = credentials?.email?.trim().toLowerCase();
+        const bridgeToken = credentials?.bridgeToken;
+        if (!email || !bridgeToken) {
+          return null;
+        }
+        if (!verifyOwebBridgeToken(bridgeToken, email)) {
+          return null;
+        }
+
+        let user = await Salon.findOne({email});
+        if (!user) {
+          user = new Salon({
+            email,
+            password: `oweb-bridge-${crypto.randomUUID()}`,
+            setup: true,
+            changedPassword: false,
+          });
+          await user.save();
+        }
+        return userPayloadFromSalon(user);
+      },
+    }),
     CredentialsProvider({
       id: 'updateemail',
       name: 'Email',

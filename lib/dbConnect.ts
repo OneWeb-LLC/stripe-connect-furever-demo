@@ -3,12 +3,14 @@ declare global {
   var mongoose: any; // This must be a `var` and not a `let / const`
 }
 
-const MONGO_URI = process.env.MONGO_URI!;
-
-if (!MONGO_URI) {
-  throw new Error(
-    'Please define the MONGO_URI environment variable inside .env.local'
-  );
+function mongoUri(): string {
+  const uri = process.env.MONGO_URI;
+  if (!uri) {
+    throw new Error(
+      'Please define the MONGO_URI environment variable inside .env.local',
+    );
+  }
+  return uri;
 }
 
 let cached = global.mongoose;
@@ -26,7 +28,7 @@ async function dbConnect() {
     const opts = {
       bufferCommands: false,
     };
-    cached.promise = mongoose.connect(MONGO_URI, opts).then((mongoose) => {
+    cached.promise = mongoose.connect(mongoUri(), opts).then((mongoose) => {
       console.log('Got the db!');
       return mongoose;
     });

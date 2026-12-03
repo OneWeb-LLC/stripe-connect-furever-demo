@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {getServerSession} from 'next-auth';
 import {redirect} from 'next/navigation';
 import Form from './form';
+import {ContinueWithOWeb} from '@/app/components/ContinueWithOWeb';
 
 export default async function Login() {
   const session = await getServerSession();
@@ -17,6 +18,7 @@ export default async function Login() {
       </div>
       <div className="flex flex-col gap-y-[24px]">
         <Form />
+        <ContinueWithOWeb />
         <div className="text-secondary">
           New user?{' '}
           <Link href="/signup" className="font-medium text-accent">
